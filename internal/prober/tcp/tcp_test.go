@@ -111,6 +111,38 @@ func TestSettingsToModule(t *testing.T) {
 				},
 			},
 		},
+		"query-response-starttls": {
+			input: sm.TcpSettings{
+				QueryResponse: []sm.TCPQueryResponse{
+					{
+						Send:   []byte("EHLO grafana.com"),
+						Expect: []byte("^250"),
+					},
+					{
+						Expect:   []byte("^220"),
+						StartTLS: true,
+					},
+				},
+			},
+			expected: config.Module{
+				Prober:  "tcp",
+				Timeout: 0,
+				TCP: config.TCPProbe{
+					IPProtocol:         "ip6",
+					IPProtocolFallback: true,
+					QueryResponse: []config.QueryResponse{
+						{
+							Expect: config.MustNewRegexp("^250"),
+							Send:   "EHLO grafana.com",
+						},
+						{
+							Expect:   config.MustNewRegexp("^220"),
+							StartTLS: true,
+						},
+					},
+				},
+			},
+		},
 	}
 
 	ctx := testCtx(context.Background(), t)
@@ -121,6 +153,10 @@ func TestSettingsToModule(t *testing.T) {
 			actual, err := settingsToModule(ctx, &testcase.input, logger)
 			require.NoError(t, err)
 			require.Equal(t, &testcase.expected, &actual)
+			// Regression guard: the produced slice must have exactly one
+			// entry per input query_response, not double (the slice used to
+			// be allocated with make(..., len) and then appended to).
+			require.Len(t, actual.TCP.QueryResponse, len(testcase.input.QueryResponse))
 		})
 	}
 }

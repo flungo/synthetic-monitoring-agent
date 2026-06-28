@@ -58,7 +58,7 @@ func settingsToModule(ctx context.Context, settings *sm.TcpSettings, logger zero
 
 	m.TCP.TLS = settings.Tls
 
-	m.TCP.QueryResponse = make([]config.QueryResponse, len(settings.QueryResponse))
+	m.TCP.QueryResponse = make([]config.QueryResponse, 0, len(settings.QueryResponse))
 
 	for _, qr := range settings.QueryResponse {
 		re, err := config.NewRegexp(string(qr.Expect))
@@ -67,8 +67,9 @@ func settingsToModule(ctx context.Context, settings *sm.TcpSettings, logger zero
 		}
 
 		m.TCP.QueryResponse = append(m.TCP.QueryResponse, config.QueryResponse{
-			Expect: re,
-			Send:   string(qr.Send),
+			Expect:   re,
+			Send:     string(qr.Send),
+			StartTLS: qr.StartTLS,
 		})
 	}
 
